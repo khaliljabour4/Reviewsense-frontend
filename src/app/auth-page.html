@@ -1,0 +1,71 @@
+<section class="auth-layout">
+  <div class="auth-intro">
+    <p class="eyebrow">CUSTOMER FEEDBACK, MADE CLEAR</p>
+    <h1>Understand every customer voice.</h1>
+    <p class="intro-copy">
+      Sign in to your ReviewSense workspace and turn customer feedback into
+      decisions your team can act on.
+    </p>
+    <div class="intro-note">
+      <span class="note-icon" aria-hidden="true">✦</span>
+      <span>One place for reviews, insights, and your team.</span>
+    </div>
+  </div>
+
+  <section class="auth-card" aria-labelledby="auth-heading">
+    <p class="eyebrow">{{ isRegister ? 'GET STARTED' : 'WELCOME BACK' }}</p>
+    <h2 id="auth-heading">{{ isRegister ? 'Create your account' : 'Sign in' }}</h2>
+    <p class="form-subtitle">
+      {{ isRegister ? 'Create an account to get started.' : 'Enter your details to continue.' }}
+    </p>
+
+    @if (errorMessage()) {
+      <p class="form-message form-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="form-message form-success" role="status">{{ successMessage() }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (isRegister) {
+        <label for="fullName">Full name</label>
+        <input id="fullName" type="text" formControlName="fullName" autocomplete="name" required />
+        @if (form.controls.fullName.touched && !form.controls.fullName.value.trim()) {
+          <span class="field-error">Enter your name.</span>
+        }
+      }
+
+      <label for="email">Email address</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email" required />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <span class="field-error">Enter a valid email address.</span>
+      }
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        [attr.autocomplete]="isRegister ? 'new-password' : 'current-password'"
+        required
+      />
+      @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
+        <span class="field-error">Use at least 12 characters.</span>
+      }
+      @if (form.controls.password.touched && form.controls.password.hasError('maxlength')) {
+        <span class="field-error">Password must be 72 characters or fewer.</span>
+      }
+
+      <button class="button submit-button" type="submit" [disabled]="form.invalid || loading()">
+        {{ loading() ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in' }}
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      {{ isRegister ? 'Already have an account?' : 'New to ReviewSense?' }}
+      <a [routerLink]="isRegister ? '/login' : '/register'">
+        {{ isRegister ? 'Sign in' : 'Create an account' }}
+      </a>
+    </p>
+  </section>
+</section>
