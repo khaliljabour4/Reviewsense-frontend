@@ -13,25 +13,27 @@
   </div>
 
   <section class="auth-card" aria-labelledby="auth-heading">
-    <p class="eyebrow">{{ isRegister ? 'GET STARTED' : 'WELCOME BACK' }}</p>
-    <h2 id="auth-heading">{{ isRegister ? 'Create your account' : 'Sign in' }}</h2>
+    <p class="eyebrow">{{ isRegister() ? 'GET STARTED' : 'WELCOME BACK' }}</p>
+    <h2 id="auth-heading">{{ isRegister() ? 'Create your account' : 'Sign in' }}</h2>
     <p class="form-subtitle">
-      {{ isRegister ? 'Create an account to get started.' : 'Enter your details to continue.' }}
+      {{ isRegister() ? 'Create an account to get started.' : 'Enter your details to continue.' }}
     </p>
 
     @if (errorMessage()) {
       <p class="form-message form-error" role="alert">{{ errorMessage() }}</p>
     }
-    @if (successMessage()) {
-      <p class="form-message form-success" role="status">{{ successMessage() }}</p>
-    }
-
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      @if (isRegister) {
+      @if (isRegister()) {
         <label for="fullName">Full name</label>
         <input id="fullName" type="text" formControlName="fullName" autocomplete="name" required />
         @if (form.controls.fullName.touched && !form.controls.fullName.value.trim()) {
           <span class="field-error">Enter your name.</span>
+        }
+
+        <label for="companyName">Company name</label>
+        <input id="companyName" type="text" formControlName="companyName" autocomplete="organization" required />
+        @if (form.controls.companyName.touched && !form.controls.companyName.value.trim()) {
+          <span class="field-error">Enter your company name.</span>
         }
       }
 
@@ -46,7 +48,7 @@
         id="password"
         type="password"
         formControlName="password"
-        [attr.autocomplete]="isRegister ? 'new-password' : 'current-password'"
+        [attr.autocomplete]="isRegister() ? 'new-password' : 'current-password'"
         required
       />
       @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
@@ -56,15 +58,29 @@
         <span class="field-error">Password must be 72 characters or fewer.</span>
       }
 
+      @if (isRegister()) {
+        <label for="confirmPassword">Confirm password</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          required
+        />
+        @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
+          <span class="field-error">Passwords do not match.</span>
+        }
+      }
+
       <button class="button submit-button" type="submit" [disabled]="form.invalid || loading()">
-        {{ loading() ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in' }}
+        {{ loading() ? 'Please wait…' : isRegister() ? 'Create account' : 'Sign in' }}
       </button>
     </form>
 
     <p class="auth-switch">
-      {{ isRegister ? 'Already have an account?' : 'New to ReviewSense?' }}
-      <a [routerLink]="isRegister ? '/login' : '/register'">
-        {{ isRegister ? 'Sign in' : 'Create an account' }}
+      {{ isRegister() ? 'Already have an account?' : 'New to ReviewSense?' }}
+      <a [routerLink]="isRegister() ? '/login' : '/register'">
+        {{ isRegister() ? 'Sign in' : 'Create an account' }}
       </a>
     </p>
   </section>

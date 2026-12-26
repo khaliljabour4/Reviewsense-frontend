@@ -6,19 +6,23 @@
     </a>
 
     <nav class="topbar-nav" aria-label="Main navigation">
-      @if (auth.session(); as session) {
-        <span class="nav-user">{{ session.user.fullName }}</span>
+      @if (auth.user(); as user) {
+        <a routerLink="/dashboard" routerLinkActive="nav-active">Dashboard</a>
+        <a routerLink="/workspaces" routerLinkActive="nav-active">Workspaces</a>
+        <a routerLink="/reviews" routerLinkActive="nav-active">Reviews</a>
+        <a routerLink="/profile" routerLinkActive="nav-active">Profile</a>
+        <span class="nav-user">{{ displayName(user) }}</span>
         <button class="button button-quiet" type="button" (click)="logout()">Log out</button>
       } @else {
-        <a routerLink="/login" routerLinkActive="nav-active">Log in</a>
-        <a class="button button-small" routerLink="/register">Create account</a>
+        @if (auth.hasToken()) {
+          <span class="nav-user">Loading your workspace…</span>
+        } @else {
+          <a routerLink="/login" routerLinkActive="nav-active">Log in</a>
+          <a class="button button-small" routerLink="/register">Create account</a>
+        }
       }
     </nav>
   </header>
-
-  @if (logoutError()) {
-    <p class="global-error" role="alert">{{ logoutError() }}</p>
-  }
 
   <main>
     <router-outlet />

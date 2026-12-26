@@ -1,0 +1,114 @@
+<section class="page-wrap">
+  <a class="back-link" routerLink="/workspaces">← All workspaces</a>
+  @if (loading()) {
+    <div class="state-card"><span class="spinner"></span><p>Loading workspace…</p></div>
+  } @else if (workspace(); as current) {
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">WORKSPACE</p>
+        <h1>{{ current.name }}</h1>
+        <p class="subheading">{{ current.description || 'Upload a CSV of customer reviews to get started.' }}</p>
+      </div>
+      <span class="count-pill">{{ datasets().length }} {{ datasets().length === 1 ? 'dataset' : 'datasets' }}</span>
+    </div>
+
+    @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+
+    <div class="workspace-layout">
+      <section class="panel upload-panel">
+        <div class="section-title">
+          <span class="section-icon">↑</span>
+          <div><h2>Upload reviews</h2><p>Import review data from a CSV file.</p></div>
+        </div>
+        @if (uploadError()) { <p class="notice notice-error" role="alert">{{ uploadError() }}</p> }
+        <label for="dataset-name">Dataset name <span class="muted">(optional)</span></label>
+        <input id="dataset-name" [value]="datasetName()" (input)="datasetName.set($any($event.target).value)" placeholder="e.g. Q4 product feedback" maxlength="160" />
+        <label for="csv-file">CSV file</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" (change)="chooseFile($event)" />
+        <p class="file-note">CSV only, up to 20 MB. To analyze it, the file needs a customer review text column that you can map after upload.</p>
+        <button class="button" type="button" (click)="upload()" [disabled]="uploading() || !file()">
+          {{ uploading() ? 'Uploading…' : 'Upload dataset' }}
+        </button>
+      </section>
+
+      <section class="panel dataset-panel">
+        <div class="section-title">
+          <span class="section-icon">▤</span>
+          <div><h2>Datasets</h2><p>Map columns and track import progress.</p></div>
+        </div>
+        @if (datasets().length === 0) {
+          <div class="inline-empty"><p>No datasets yet. Upload a CSV to start.</p></div>
+        } @else {
+          <div class="dataset-list">
+            @for (dataset of datasets(); track dataset.id) {
+              <button
+                type="button"
+                class="dataset-row"
+                [class.selected]="selectedDataset()?.id === dataset.id"
+                (click)="selectDataset(dataset)"
+              >
+                <span class="dataset-file">CSV</span>
+                <span class="dataset-info"><strong>{{ dataset.name }}</strong><small>{{ dataset.rowCount }} rows · {{ dataset.fileName }}</small></span>
+                <span class="status-badge" [class]="dataset.status.toLowerCase()">{{ dataset.status.replace('_', ' ') }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    @if (selectedDataset(); as dataset) {
+      <section class="panel dataset-detail">
+        <div class="detail-heading">
+          <div>
+            <p class="eyebrow">DATASET DETAILS</p>
+            <h2>{{ dataset.name }}</h2>
+            <p class="muted">{{ dataset.fileName }} · {{ dataset.rowCount }} rows</p>
+          </div>
+          <span class="status-badge large" [class]="dataset.status.toLowerCase()">{{ dataset.status.replace('_', ' ') }}</span>
+        </div>
+
+        @if (dataset.status === 'NEEDS_MAPPING' || dataset.status === 'READY') {
+          <h3>Map your columns</h3>
+          <p class="help-copy">Choose what each CSV column contains. One column must map to review text.</p>
+          <div class="mapping-grid">
+            @for (header of dataset.headers; track header) {
+              <label class="mapping-item">
+                <span class="column-name">{{ header }}</span>
+                <select [ngModel]="mapping()[header] ?? ''" (ngModelChange)="updateMapping(header, $event)" [name]="'mapping-' + header">
+                  <option value="">Don’t import</option>
+                  @for (field of fields; track field.value) {
+                    <option [value]="field.value" [disabled]="fieldAlreadyUsed(field.value, header)">{{ field.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <div class="detail-actions">
+            <button class="button button-quiet" type="button" (click)="saveMapping()" [disabled]="savingMapping() || !hasReviewTextMapping()">
+              {{ savingMapping() ? 'Saving…' : 'Save mapping' }}
+            </button>
+            <button class="button" type="button" (click)="startProcessing()" [disabled]="processing() || dataset.status === 'NEEDS_MAPPING' || !hasReviewTextMapping()">
+              {{ processing() ? 'Starting…' : 'Process dataset' }}
+            </button>
+          </div>
+        } @else if (dataset.status === 'QUEUED' || dataset.status === 'PROCESSING') {
+          <div class="progress-box"><span class="spinner"></span><div><strong>Processing reviews</strong><p>{{ dataset.processedRows }} of {{ dataset.rowCount }} rows processed. This page refreshes automatically.</p></div></div>
+        } @else if (dataset.status === 'COMPLETED') {
+          <div class="result-grid">
+            <div><strong>{{ dataset.acceptedReviews }}</strong><span>Reviews accepted</span></div>
+            <div><strong>{{ dataset.rejectedRows }}</strong><span>Rows rejected</span></div>
+            <div><strong>{{ dataset.processedRows }}</strong><span>Rows processed</span></div>
+          </div>
+          <p class="help-copy">Imported reviews are available in the dashboard and Reviews page.</p>
+        } @else {
+          <div class="failed-box"><strong>Processing failed</strong><p>{{ dataset.error || 'The dataset could not be processed.' }}</p><button class="button button-quiet" type="button" (click)="startProcessing()">Try again</button></div>
+        }
+      </section>
+    }
+  } @else if (error()) {
+    <div class="state-card"><p>{{ error() }}</p><a routerLink="/workspaces">Return to workspaces</a></div>
+  } @else {
+    <div class="state-card"><p>Workspace not found.</p><a routerLink="/workspaces">Return to workspaces</a></div>
+  }
+</section>

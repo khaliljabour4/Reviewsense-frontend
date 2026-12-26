@@ -1,0 +1,63 @@
+<section class="page-wrap">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">YOUR ORGANIZATION</p>
+      <h1>Workspaces</h1>
+      <p class="subheading">Keep feedback, datasets, and insights organized by team or product.</p>
+    </div>
+    <button class="button" type="button" (click)="openCreate()">＋ New workspace</button>
+  </div>
+
+  @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+
+  @if (showForm()) {
+    <form class="workspace-form panel" (ngSubmit)="save()">
+      <div class="form-heading">
+        <div>
+          <h2>{{ editingId() ? 'Edit workspace' : 'Create a workspace' }}</h2>
+          <p>Workspace names must be unique enough for your team to recognize.</p>
+        </div>
+        <button class="icon-button" type="button" aria-label="Close form" (click)="closeForm()">×</button>
+      </div>
+      @if (formError()) { <p class="notice notice-error" role="alert">{{ formError() }}</p> }
+      <label for="workspace-name">Name</label>
+      <input id="workspace-name" name="name" [(ngModel)]="name" maxlength="120" required autofocus />
+      <label for="workspace-description">Description <span class="muted">(optional)</span></label>
+      <textarea id="workspace-description" name="description" [(ngModel)]="description" maxlength="1000" rows="3"></textarea>
+      <div class="form-actions">
+        <button class="button button-quiet" type="button" (click)="closeForm()">Cancel</button>
+        <button class="button" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save workspace' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="state-card"><span class="spinner"></span><p>Loading workspaces…</p></div>
+  } @else if (error() && workspaces().length === 0) {
+    <div class="state-card empty-state"><h2>Couldn’t load workspaces</h2><p>{{ error() }}</p><button class="button button-quiet" type="button" (click)="load()">Try again</button></div>
+  } @else if (workspaces().length === 0 && !showForm()) {
+    <div class="state-card empty-state">
+      <span class="empty-icon">⌂</span>
+      <h2>Start with a workspace</h2>
+      <p>Create a workspace to upload review data and explore customer feedback.</p>
+      <button class="button" type="button" (click)="openCreate()">Create your first workspace</button>
+    </div>
+  } @else {
+    <div class="workspace-grid">
+      @for (workspace of workspaces(); track workspace.id) {
+        <article class="workspace-card panel">
+          <a class="workspace-link" [routerLink]="['/workspaces', workspace.id]">
+            <span class="workspace-icon">⌂</span>
+            <h2>{{ workspace.name }}</h2>
+            <p>{{ workspace.description || 'No description added.' }}</p>
+            <span class="card-foot">Open workspace <span aria-hidden="true">→</span></span>
+          </a>
+          <div class="card-actions">
+            <button type="button" class="text-button" (click)="openEdit(workspace)">Edit</button>
+            <button type="button" class="text-button danger-text" (click)="remove(workspace)">Delete</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

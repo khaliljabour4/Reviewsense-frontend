@@ -1,0 +1,90 @@
+<section class="page-wrap">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">CUSTOMER VOICE</p>
+      <h1>Reviews</h1>
+      <p class="subheading">Browse imported feedback, filter by rating, and inspect sentiment analysis.</p>
+    </div>
+    @if (workspaces().length > 0) {
+      <label class="workspace-picker">
+        <span>Workspace</span>
+        <select [ngModel]="selectedWorkspaceId()" (ngModelChange)="selectWorkspace($event)" name="workspace">
+          @for (workspace of workspaces(); track workspace.id) { <option [value]="workspace.id">{{ workspace.name }}</option> }
+        </select>
+      </label>
+    }
+  </div>
+
+  @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+
+  @if (loadingWorkspaces() || loading()) {
+    <div class="state-card"><span class="spinner"></span><p>Loading reviews…</p></div>
+  } @else if (error()) {
+    <div class="state-card empty-state"><h2>Reviews unavailable</h2><p>{{ error() }}</p><button class="button button-quiet" type="button" (click)="retry()">Try again</button></div>
+  } @else if (workspaces().length === 0) {
+    <div class="state-card empty-state"><h2>No workspace yet</h2><p>Create a workspace and import a CSV dataset before browsing reviews.</p><a class="button" routerLink="/workspaces">Go to workspaces</a></div>
+  } @else {
+    <div class="review-toolbar">
+      <span>{{ pageData()?.totalElements ?? 0 }} {{ (pageData()?.totalElements ?? 0) === 1 ? 'review' : 'reviews' }}</span>
+      <label class="filter-label">Minimum rating
+        <select [ngModel]="ratingFilter()" (ngModelChange)="setRatingFilter($event)" name="rating">
+          <option [ngValue]="0">Any rating</option>
+          @for (rating of [5, 4, 3, 2, 1]; track rating) { <option [ngValue]="rating">{{ rating }} stars and up</option> }
+        </select>
+      </label>
+    </div>
+
+    @if ((pageData()?.content?.length ?? 0) === 0) {
+      <div class="state-card empty-state">
+        <h2>{{ ratingFilter() ? 'No reviews match this filter' : 'No reviews yet' }}</h2>
+        <p>{{ ratingFilter() ? 'Try another rating filter.' : 'Upload a CSV dataset to bring customer feedback into this workspace.' }}</p>
+        @if (ratingFilter()) { <button class="button button-quiet" type="button" (click)="setRatingFilter('0')">Clear filter</button> }
+        @else { <a class="button" [routerLink]="['/workspaces', selectedWorkspaceId()]">Upload a dataset</a> }
+      </div>
+    } @else {
+      <div class="review-list">
+        @for (review of pageData()?.content ?? []; track review.id) {
+          <article class="review-card" [class.expanded]="selectedReview()?.id === review.id">
+            <button type="button" class="review-main" (click)="openReview(review)" [attr.aria-expanded]="selectedReview()?.id === review.id">
+              <span class="review-rating" [class.no-rating]="review.rating === null">{{ ratingText(review.rating) }}</span>
+              <span class="review-copy">
+                <span class="review-topline"><strong>{{ review.productName || 'Customer review' }}</strong><time>{{ review.reviewDate ? (review.reviewDate | date:'mediumDate') : (review.createdAt | date:'mediumDate') }}</time></span>
+                <span class="review-snippet">{{ review.reviewText }}</span>
+                <span class="review-bottomline">
+                  @if (review.language) { <span>{{ review.language.toUpperCase() }}</span> }
+                  @if (review.analysis) { <span class="sentiment-tag" [class]="review.analysis.sentimentLabel.toLowerCase()">{{ review.analysis.sentimentLabel }} sentiment</span> }
+                  @else { <span class="muted-tag">Analysis pending</span> }
+                </span>
+              </span>
+              <span class="chevron" aria-hidden="true">{{ selectedReview()?.id === review.id ? '−' : '+' }}</span>
+            </button>
+            @if (loadingReviewId() === review.id) { <p class="detail-loading">Loading review details…</p> }
+            @if (selectedReview()?.id === review.id) {
+              <div class="review-detail">
+                <p class="full-review">{{ selectedReview()?.reviewText }}</p>
+                @if (selectedReview()?.analysis; as analysis) {
+                  <div class="analysis-summary"><strong>{{ analysis.sentimentLabel }} sentiment</strong>@if (analysis.confidence !== null) { <span>{{ (analysis.confidence * 100) | number:'1.0-0' }}% confidence</span> }@if (analysis.modelVersion) { <span>Model {{ analysis.modelVersion }}</span> }</div>
+                  @if (analysis.aspects.length > 0) {
+                    <h3>Aspects</h3>
+                    <div class="aspect-list">
+                      @for (aspect of analysis.aspects; track aspect.aspect) {
+                        <div class="aspect-row"><strong>{{ aspect.aspect }}</strong><span class="sentiment-tag" [class]="aspect.sentimentLabel.toLowerCase()">{{ aspect.sentimentLabel }}</span>@if (aspect.snippet) { <p>{{ aspect.snippet }}</p> }</div>
+                      }
+                    </div>
+                  }
+                } @else { <p class="muted-copy">Sentiment analysis is not available for this review yet.</p> }
+              </div>
+            }
+          </article>
+        }
+      </div>
+      @if (pageCount > 1) {
+        <nav class="pagination" aria-label="Review pages">
+          <button type="button" class="button button-quiet" (click)="changePage(currentPage() - 1)" [disabled]="currentPage() === 0">Previous</button>
+          <span>Page {{ currentPage() + 1 }} of {{ pageCount }}</span>
+          <button type="button" class="button button-quiet" (click)="changePage(currentPage() + 1)" [disabled]="currentPage() + 1 >= pageCount">Next</button>
+        </nav>
+      }
+    }
+  }
+</section>

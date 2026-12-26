@@ -42,7 +42,7 @@
 .topbar-nav {
   align-items: center;
   display: flex;
-  gap: 1.4rem;
+  gap: clamp(0.7rem, 2vw, 1.4rem);
 }
 
 .topbar-nav a {
@@ -60,6 +60,10 @@
 .nav-user {
   color: #536176;
   font-size: 0.9rem;
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .button {
@@ -101,6 +105,20 @@
 
 main {
   min-height: calc(100vh - 76px);
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding-bottom: 0.9rem;
+    padding-top: 0.9rem;
+  }
+
+  .topbar-nav {
+    flex-wrap: wrap;
+  }
 }
 
 .global-error {

@@ -1,0 +1,114 @@
+<section class="profile-page">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">ACCOUNT</p>
+      <h1>Your profile</h1>
+      <p class="subheading">Your account details and the data currently stored in ReviewSense.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="state-card" role="status" aria-live="polite">
+      <span class="spinner"></span>
+      <p>Loading your profile…</p>
+    </div>
+  } @else if (error()) {
+    <div class="state-card empty-state" role="alert">
+      <span class="state-icon">!</span>
+      <h2>Profile unavailable</h2>
+      <p>{{ error() }}</p>
+      <button class="button button-quiet" type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (summary(); as account) {
+    <article class="identity-card">
+      <div class="avatar" aria-hidden="true">{{ displayName(account).slice(0, 1).toUpperCase() }}</div>
+      <div class="identity-details">
+        <p class="card-label">Account identity</p>
+        <h2>{{ displayName(account) }}</h2>
+        <p class="email">{{ account.companyName || 'Company name not set' }}</p>
+        <p class="email">{{ account.email }}</p>
+      </div>
+      <div class="account-id"><span>Account ID</span><code>{{ account.id }}</code></div>
+    </article>
+
+    <section class="records-section" aria-labelledby="records-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="records-title">Your data at a glance</h2>
+          <p>Live record counts returned by your account summary.</p>
+        </div>
+        <span class="database-badge"><span aria-hidden="true">●</span> Database records</span>
+      </div>
+
+      <div class="count-grid">
+        <article class="count-card">
+          <span class="count-icon workspace-icon" aria-hidden="true">⌂</span>
+          <div><strong>{{ account.workspaceCount }}</strong><span>Workspaces</span></div>
+        </article>
+        <article class="count-card">
+          <span class="count-icon dataset-icon" aria-hidden="true">▤</span>
+          <div><strong>{{ account.datasetCount }}</strong><span>Datasets</span></div>
+        </article>
+        <article class="count-card">
+          <span class="count-icon review-icon" aria-hidden="true">☷</span>
+          <div><strong>{{ account.reviewCount }}</strong><span>Reviews</span></div>
+        </article>
+        <article class="count-card">
+          <span class="count-icon analysis-icon" aria-hidden="true">◒</span>
+          <div><strong>{{ account.analysisCount }}</strong><span>Analyses</span></div>
+        </article>
+      </div>
+    </section>
+
+    <article class="storage-card">
+      <div class="storage-symbol" aria-hidden="true">▣</div>
+      <div class="storage-copy">
+        <h2>File storage</h2>
+        <p>Your configured provider for uploaded dataset files.</p>
+      </div>
+      <span class="provider-badge" [class.provider-minio]="providerLabel(account.storageProvider) === 'MINIO'">
+        <span class="provider-dot" aria-hidden="true"></span>
+        {{ providerLabel(account.storageProvider) }}
+      </span>
+    </article>
+
+    <section class="account-settings" aria-labelledby="profile-edit-title">
+      <h2 id="profile-edit-title">Profile information</h2>
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+        <label for="profile-first-name">First name</label>
+        <input id="profile-first-name" formControlName="firstName" autocomplete="given-name" />
+        <label for="profile-last-name">Last name</label>
+        <input id="profile-last-name" formControlName="lastName" autocomplete="family-name" />
+        <label for="profile-company">Company name</label>
+        <input id="profile-company" formControlName="companyName" autocomplete="organization" />
+        @if (profileMessage()) {
+          <p class="settings-message" role="status">{{ profileMessage() }}</p>
+        }
+        <button class="button" type="submit" [disabled]="savingProfile()">
+          {{ savingProfile() ? 'Saving…' : 'Save profile' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="account-settings" aria-labelledby="password-title">
+      <h2 id="password-title">Change password</h2>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+        <label for="current-password">Current password</label>
+        <input id="current-password" type="password" formControlName="currentPassword" autocomplete="current-password" />
+        <label for="new-password">New password</label>
+        <input id="new-password" type="password" formControlName="newPassword" autocomplete="new-password" />
+        <label for="confirm-new-password">Confirm new password</label>
+        <input id="confirm-new-password" type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        @if (passwordForm.hasError('passwordMismatch') && passwordForm.controls.confirmPassword.touched) {
+          <p class="field-error" role="alert">Passwords do not match.</p>
+        }
+        @if (passwordMessage()) {
+          <p class="settings-message" role="status">{{ passwordMessage() }}</p>
+        }
+        <button class="button" type="submit" [disabled]="savingPassword()">
+          {{ savingPassword() ? 'Changing…' : 'Change password' }}
+        </button>
+      </form>
+    </section>
+  }
+</section>
